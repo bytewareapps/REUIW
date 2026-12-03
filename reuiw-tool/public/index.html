@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>REUIW - Rebuild UI from Web</title>
+  <meta name="description" content="Extract UI from any website and generate a clickable HTML prototype">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* REUIW - Main UI Styles */
+    :root {
+      --color-bg: #fafafa;
+      --color-surface: #ffffff;
+      --color-border: #e5e5e5;
+      --color-border-strong: #d4d4d4;
+      --color-text: #171717;
+      --color-text-muted: #737373;
+      --color-primary: #0066cc;
+      --color-primary-hover: #0052a3;
+      --color-primary-light: #e8f0fe;
+      --color-success: #166534;
+      --color-success-bg: #f0fdf4;
+      --color-error: #b91c1c;
+      --color-error-bg: #fef2f2;
+      --color-warning: #854d0e;
+      --color-warning-bg: #fffbeb;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 12px 32px rgba(0,0,0,0.12);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --transition: 150ms ease;
+    }
+    
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-bg: #0a0a0a;
+        --color-surface: #171717;
+        --color-border: #262626;
+        --color-border-strong: #3f3f3f;
+        --color-text: #fafafa;
+        --color-text-muted: #a3a3a3;
+        --color-primary: #3b82f6;
+        --color-primary-hover: #60a5fa;
+        --color-primary-light: #1e3a5f;
+        --color-success: #4ade80;
+        --color-success-bg: #052e16;
+        --color-error: #f87171;
+        --color-error-bg: #450a0a;
+        --color-warning: #fbbf24;
+        --color-warning-bg: #422006;
+      }
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html { font-size: 16px; }
+    
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-bg);
+      color: var(--color-text);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    /* Layout */
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+    }
+    
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    
+    /* Header */
+    header {
+      padding: 32px 0 24px;
+      text-align: center;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-surface);
+    }
+    
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--color-primary), #00a3cc);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    
+    .logo-text {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--color-text), var(--color-text-muted));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .tagline {
+      color: var(--color-text-muted);
+      font-size: 16px;
+      font-weight: 400;
+    }
+    
+    /* Main */
+    main { padding: 40px 0; }
+    
+    /* Step Wizard */
+    .wizard {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    
+    .wizard-steps {
+      display: flex;
+      padding: 24px;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg);
+    }
+    
+    .wizard-step {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      color: var(--color-text-muted);
+    }
+    
+    .wizard-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 12px;
+      right: -50%;
+      width: 100%;
+      height: 2px;
+      background: var(--color-border);
+      z-index: 0;
+    }
+    
+    .wizard-step.active { color: var(--color-primary); }
+    .wizard-step.complete { color: var(--color-success); }
+    
+    .step-number {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--color-border);
+      background: var(--color-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 1;
+      transition: all var(--transition);
+    }
+    
+    .wizard-step.active .step-number {
+      border-color: var(--color-primary);
+      background: var(--color-primary);
+      color: white;
+    }
+    
+    .wizard-step.complete .step-number {
+      border-color: var(--color-success);
+      background: var(--color-success);
+      color: white;
+    }
+    
+    .step-label {
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+    }
+    
+    .wizard-content { padding: 32px 24px; }
+    
+    .wizard-panel { display: none; animation: fadeIn 0.3s ease; }
+    .wizard-panel.active { display: block; }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Form Elements */
+    .form-group { margin-bottom: 24px; }
+    
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: var(--color-text);
+    }
+    
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--color-text-muted);
+      pointer-events: none;
+      width: 20px;
+      height: 20px;
+    }
+    
+    input[type="url"], input[type="text"] {
+      width: 100%;
+      padding: 14px 16px 14px 48px;
+      font-size: 16px;
+      font-family: inherit;
+      border: 2px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      color: var(--color-text);
+      transition: all var(--transition);
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px var(--color-primary-light);
+    }
+    
+    input::placeholder { color: var(--color-text-muted); }
+    
+    input.error { border-color: var(--color-error); }
+    input.error:focus { box-shadow: 0 0 0 3px var(--color-error-bg); }
+    
+    .input-hint {
+      display: block;
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--color-text-muted);
+    }
+    
+    .error-message {
+      display: none;
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--color-error);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .error-message.visible { display: flex; }
+    
+    /* Options Grid */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    
+    .option-card {
+      border: 2px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      cursor: pointer;
+      transition: all var(--transition);
+      background: var(--color-surface);
+    }
+    
+    .option-card:hover {
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-md);
+    }
+    
+    .option-card.selected {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+    }
+    
+    .option-card input { display: none; }
+    
+    .option-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--color-bg);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      color: var(--color-primary);
+    }
+    
+    .option-card.selected .option-icon { background: var(--color-primary); color: white; }
+    
+    .option-title { font-weight: 600; margin-bottom: 4px; }
+    .option-desc { font-size: 13px; color: var(--color-text-muted); }
+    
+    /* Progress */
+    .progress-container { display: none; }
+    .progress-container.active { display: block; }
+    
+    .progress-bar {
+      height: 6px;
+      background: var(--color-border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-primary), #00a3cc);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    
+    .progress-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--color-text-muted);
+    }
+    
+    .progress-step { font-weight: 500; color: var(--color-primary); }
+    
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 28px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition);
+      text-decoration: none;
+    }
+    
+    .btn-primary {
+      background: var(--color-primary);
+      color: white;
+      width: 100%;
+    }
+    
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-primary-hover);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .btn-secondary {
+      background: var(--color-surface);
+      color: var(--color-text);
+      border: 2px solid var(--color-border);
+    }
+    
+    .btn-secondary:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+    
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    
+    .btn-group .btn { flex: 1; }
+    
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+    
+    .btn.loading .spinner { display: block; }
+    .btn.loading .btn-text { display: none; }
+    
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    /* Results */
+    .result-card {
+      background: var(--color-success-bg);
+      border: 1px solid var(--color-success);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    
+    .result-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--color-success);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+    
+    .result-title { font-size: 18px; font-weight: 600; }
+    .result-subtitle { font-size: 14px; color: var(--color-text-muted); }
+    
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-success);
+      opacity: 0.8;
+    }
+    
+    .stat { text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--color-success); }
+    .stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    /* Preview */
+    .preview-container {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--color-surface);
+    }
+    
+    .preview-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--color-text-muted);
+    }
+    
+    .preview-frame {
+      width: 100%;
+      height: 300px;
+      border: none;
+      background: white;
+    }
+    
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .toast {
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideIn 0.3s ease;
+      max-width: 360px;
+    }
+    
+    .toast-success { background: var(--color-success-bg); border: 1px solid var(--color-success); color: var(--color-success); }
+    .toast-error { background: var(--color-error-bg); border: 1px solid var(--color-error); color: var(--color-error); }
+    .toast-info { background: var(--color-primary-light); border: 1px solid var(--color-primary); color: var(--color-primary); }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    /* Footer */
+    footer {
+      padding: 24px 0;
+      text-align: center;
+      color: var(--color-text-muted);
+      font-size: 13px;
+      border-top: 1px solid var(--color-border);
+      background: var(--color-surface);
+    }
+    
+    footer a { color: var(--color-primary); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    
+    /* Responsive */
+    @media (max-width: 640px) {
+      .container { padding: 0 16px; }
+      header { padding: 24px 0 16px; }
+      .logo-text { font-size: 24px; }
+      .wizard-steps { padding: 16px; }
+      .step-label { font-size: 11px; }
+      .wizard-content { padding: 24px 16px; }
+      .options-grid { grid-template-columns: 1fr; }
+      .result-stats { grid-template-columns: 1fr; gap: 12px; }
+      .btn-group { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="container">
+      <div class="logo">
+        <div class="logo-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </div>
+        <span class="logo-text">REUIW</span>
+      </div>
+      <p class="tagline">Rebuild UI from Web → Clickable HTML Prototype</p>
+    </header>
+    
+    <main class="container">
+      <div class="wizard">
+        <!-- Step Indicator -->
+        <div class="wizard-steps" role="tablist" aria-label="Extraction steps">
+          <div class="wizard-step active" role="tab" aria-selected="true" aria-controls="step1-panel">
+            <div class="step-number">1</div>
+            <span class="step-label">Enter URL</span>
+          </div>
+          <div class="wizard-step" role="tab" aria-selected="false" aria-controls="step2-panel">
+            <div class="step-number">2</div>
+            <span class="step-label">Configure</span>
+          </div>
+          <div class="wizard-step" role="tab" aria-selected="false" aria-controls="step3-panel">
+            <div class="step-number">3</div>
+            <span class="step-label">Extract</span>
+          </div>
+          <div class="wizard-step" role="tab" aria-selected="false" aria-controls="step4-panel">
+            <div class="step-number">4</div>
+            <span class="step-label">Prototype</span>
+          </div>
+        </div>
+        
+        <!-- Step 1: URL Input -->
+        <div class="wizard-content">
+          <div class="wizard-panel active" id="step1-panel" role="tabpanel">
+            <h2 style="font-size: 22px; font-weight: 600; margin-bottom: 8px;">What website should we extract?</h2>
+            <p style="color: var(--color-text-muted); margin-bottom: 24px;">Paste a URL and we'll analyze the page structure, styles, and interactions.</p>
+            
+            <div class="form-group">
+              <label for="url-input">Website URL</label>
+              <div class="input-wrapper">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21 12a9 9 0 01-9 9M9 21a9 9 0 000-18M15 3a6 6 0 016 6 6 6 0 01-6 6M3 9a6 6 0 016-6 6 6 0 016 6"/>
+                </svg>
+                <input type="url" id="url-input" placeholder="https://example.com" autocomplete="url" spellcheck="false">
+              </div>
+              <span class="input-hint">Supports any public website. For local files, use the file upload option below.</span>
+              <div class="error-message" id="url-error" role="alert">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>Please enter a valid URL</span>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label>Or upload an HTML file</label>
+              <div class="input-wrapper">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 10l-5 5-5-5M12 15V3"/>
+                </svg>
+                <input type="file" id="file-input" accept=".html,.htm" style="padding-left: 48px; cursor: pointer;" hidden>
+              </div>
+              <span class="input-hint">Drag & drop an HTML file, or click to browse</span>
+            </div>
+            
+            <div class="btn-group">
+              <button class="btn btn-primary" id="next-step1" disabled>
+                <span class="btn-text">Continue</span>
+                <svg class="spinner" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="30 100" stroke-linecap="round"/></svg>
+              </button>
+              <button class="btn btn-secondary" id="upload-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 10l-5 5-5-5M12 15V3"/></svg>
+                <span>Upload File</span>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Step 2: Configuration -->
+          <div class="wizard-panel" id="step2-panel" role="tabpanel">
+            <h2 style="font-size: 22px; font-weight: 600; margin-bottom: 8px;">Extraction Options</h2>
+            <p style="color: var(--color-text-muted); margin-bottom: 24px;">Choose what to capture from the page.</p>
+            
+            <div class="options-grid">
+              <label class="option-card">
+                <input type="checkbox" name="option" value="assets" checked>
+                <div class="option-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 17"/></svg>
+                </div>
+                <div class="option-title">Images & Assets</div>
+                <div class="option-desc">Download and embed images, fonts, and media</div>
+              </label>
+              
+              <label class="option-card">
+                <input type="checkbox" name="option" value="screenshots" checked>
+                <div class="option-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="12" r="4"/></svg>
+                </div>
+                <div class="option-title">Screenshots</div>
+                <div class="option-desc">Capture at mobile, tablet, desktop, wide viewports</div>
+              </label>
+              
+              <label class="option-card">
+                <input type="checkbox" name="option" value="interactions" checked>
+                <div class="option-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </div>
+                <div class="option-title">Interactions</div>
+                <div class="option-desc">Extract click handlers, forms, dropdowns, modals</div>
+              </label>
+              
+              <label class="option-card">
+                <input type="checkbox" name="option" value="styles" checked>
+                <div class="option-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <div class="option-title">Full Styles</div>
+                <div class="option-desc">Capture all computed CSS, variables, media queries</div>
+              </label>
+            </div>
+            
+            <div class="form-group" style="margin-top: 24px;">
+              <label for="wait-select">Wait Strategy</label>
+              <select id="wait-select" style="width:100%;padding:14px 16px;font-size:16px;font-family:inherit;border:2px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);color:var(--color-text);">
+                <option value="networkidle">Network Idle (recommended)</option>
+                <option value="load">Load Event</option>
+                <option value="domcontentloaded">DOM Content Loaded</option>
+              </select>
+            </div>
+            
+            <div class="btn-group">
+              <button class="btn btn-secondary" id="back-step2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                <span>Back</span>
+              </button>
+              <button class="btn btn-primary" id="next-step2">
+                <span class="btn-text">Continue</span>
+                <svg class="spinner" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="30 100" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Step 3: Extraction Progress -->
+          <div class="wizard-panel" id="step3-panel" role="tabpanel">
+            <h2 style="font-size: 22px; font-weight: 600; margin-bottom: 8px;">Extracting UI...</h2>
+            <p style="color: var(--color-text-muted); margin-bottom: 24px;">This may take 10-30 seconds depending on the page complexity.</p>
+            
+            <div class="progress-container active" id="progress-container">
+              <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+              </div>
+              <div class="progress-text">
+                <span id="progress-status">Initializing...</span>
+                <span id="progress-percent">0%</span>
+              </div>
+            </div>
+            
+            <div style="margin-top: 24px; padding: 16px; background: var(--color-bg); border-radius: var(--radius-md); font-size: 14px; color: var(--color-text-muted);">
+              <div id="progress-log" style="font-family: monospace; white-space: pre-wrap; max-height: 200px; overflow-y: auto;"></div>
+            </div>
+            
+            <div class="btn-group" style="margin-top: 24px;">
+              <button class="btn btn-secondary" id="cancel-extraction" style="display:none;">
+                <span>Cancel</span>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Step 4: Results -->
+          <div class="wizard-panel" id="step4-panel" role="tabpanel">
+            <h2 style="font-size: 22px; font-weight: 600; margin-bottom: 8px;">Your Prototype is Ready!</h2>
+            <p style="color: var(--color-text-muted); margin-bottom: 24px;">Download the self-contained HTML file and open it in any browser.</p>
+            
+            <div class="result-card" id="result-card" style="display:none;">
+              <div class="result-header">
+                <div class="result-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <div>
+                  <div class="result-title" id="result-title">Prototype Generated</div>
+                  <div class="result-subtitle" id="result-subtitle">Self-contained, clickable, works offline</div>
+                </div>
+              </div>
+              <div class="result-stats">
+                <div class="stat">
+                  <div class="stat-value" id="stat-elements">0</div>
+                  <div class="stat-label">Elements</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-value" id="stat-assets">0</div>
+                  <div class="stat-label">Assets</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-value" id="stat-size">0 KB</div>
+                  <div class="stat-label">File Size</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="preview-container" id="preview-container" style="display:none;">
+              <div class="preview-header">
+                <span>Live Preview</span>
+                <span id="preview-url"></span>
+              </div>
+              <iframe class="preview-frame" id="preview-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
+            </div>
+            
+            <div class="btn-group">
+              <button class="btn btn-secondary" id="back-step4">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                <span>Back</span>
+              </button>
+              <button class="btn btn-primary" id="download-btn" style="display:none;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                <span class="btn-text">Download Prototype</span>
+              </button>
+            </div>
+            
+            <div style="margin-top: 24px; padding: 16px; background: var(--color-bg); border-radius: var(--radius-md); font-size: 13px; color: var(--color-text-muted); text-align: center;">
+              <p><strong>Tip:</strong> The prototype works offline! Open the downloaded HTML file in any browser.</p>
+              <p style="margin-top: 8px;">Interactions include: buttons, links, forms, dropdowns, modals, tabs, accordions, tooltips, carousels.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    
+    <footer class="container">
+      <p>REUIW v1.0 — Built with <a href="https://github.com/bytewareapps/REUIW" target="_blank" rel="noopener">Playwright</a> + <a href="https://alpinejs.dev" target="_blank" rel="noopener">Alpine.js</a> — Zero-config, browser-first</p>
+    </footer>
+  </div>
+  
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+  
+  <script>
+    // REUIW Main Application Logic
+    (function() {
+      'use strict';
+      
+      // State
+      const state = {
+        currentStep: 1,
+        url: '',
+        file: null,
+        options: {
+          assets: true,
+          screenshots: true,
+          interactions: true,
+          styles: true
+        },
+        waitStrategy: 'networkidle',
+        extractionResult: null,
+        prototypeUrl: ''
+      };
+      
+      // DOM Elements
+      const elements = {
+        urlInput: document.getElementById('url-input'),
+        fileInput: document.getElementById('file-input'),
+        uploadBtn: document.getElementById('upload-btn'),
+        urlError: document.getElementById('url-error'),
+        nextStep1: document.getElementById('next-step1'),
+        optionCards: document.querySelectorAll('.option-card input'),
+        waitSelect: document.getElementById('wait-select'),
+        backStep2: document.getElementById('back-step2'),
+        nextStep2: document.getElementById('next-step2'),
+        progressContainer: document.getElementById('progress-container'),
+        progressFill: document.getElementById('progress-fill'),
+        progressStatus: document.getElementById('progress-status'),
+        progressPercent: document.getElementById('progress-percent'),
+        progressLog: document.getElementById('progress-log'),
+        cancelExtraction: document.getElementById('cancel-extraction'),
+        resultCard: document.getElementById('result-card'),
+        resultTitle: document.getElementById('result-title'),
+        resultSubtitle: document.getElementById('result-subtitle'),
+        statElements: document.getElementById('stat-elements'),
+        statAssets: document.getElementById('stat-assets'),
+        statSize: document.getElementById('stat-size'),
+        previewContainer: document.getElementById('preview-container'),
+        previewFrame: document.getElementById('preview-frame'),
+        previewUrl: document.getElementById('preview-url'),
+        downloadBtn: document.getElementById('download-btn'),
+        backStep4: document.getElementById('back-step4'),
+        toastContainer: document.getElementById('toast-container')
+      };
+      
+      // Step navigation
+      function showStep(step) {
+        state.currentStep = step;
+        
+        // Update step indicators
+        document.querySelectorAll('.wizard-step').forEach((el, i) => {
+          const num = i + 1;
+          el.classList.toggle('active', num === step);
+          el.classList.toggle('complete', num < step);
+          el.setAttribute('aria-selected', num === step);
+        });
+        
+        // Update panels
+        document.querySelectorAll('.wizard-panel').forEach((el, i) => {
+          el.classList.toggle('active', i + 1 === step);
+        });
+        
+        // Scroll to top
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      
+      // Toast notifications
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.innerHTML = `
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            ${type === 'success' ? '<polyline points="20 6 9 17 4 12"/>' : 
+              type === 'error' ? '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>' :
+              '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'}
+          </svg>
+          <span>${message}</span>
+        `;
+        elements.toastContainer.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+      }
+      
+      // URL Validation
+      function validateUrl(url) {
+        try {
+          const u = new URL(url);
+          return u.protocol === 'http:' || u.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }
+      
+      // Event Listeners
+      elements.urlInput.addEventListener('input', (e) => {
+        const url = e.target.value.trim();
+        const isValid = validateUrl(url);
+        elements.nextStep1.disabled = !isValid && !state.file;
+        elements.urlError.classList.toggle('visible', url && !isValid);
+        elements.urlInput.classList.toggle('error', url && !isValid);
+      });
+      
+      // File upload
+      elements.uploadBtn.addEventListener('click', () => elements.fileInput.click());
+      
+      elements.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          state.file = file;
+          elements.urlInput.value = `📄 ${file.name}`;
+          elements.urlInput.disabled = true;
+          elements.nextStep1.disabled = false;
+          showToast(`File selected: ${file.name}`, 'success');
+        }
+      });
+      
+      // Drag and drop
+      const dropZone = document.querySelector('.input-wrapper');
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+      });
+      
+      function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, () => dropZone.classList.add('drag-over'), false);
+      });
+      
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, () => dropZone.classList.remove('drag-over'), false);
+      });
+      
+      dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer.files[0];
+        if (file && (file.type === 'text/html' || file.name.endsWith('.html') || file.name.endsWith('.htm'))) {
+          elements.fileInput.files = e.dataTransfer.files;
+          elements.fileInput.dispatchEvent(new Event('change'));
+        }
+      });
+      
+      // Option cards
+      elements.optionCards.forEach(input => {
+        const card = input.closest('.option-card');
+        input.addEventListener('change', () => {
+          state.options[input.value] = input.checked;
+          card.classList.toggle('selected', input.checked);
+        });
+        card.addEventListener('click', (e) => {
+          if (e.target !== input) {
+            input.checked = !input.checked;
+            input.dispatchEvent(new Event('change'));
+          }
+        });
+        // Initialize selected state
+        card.classList.toggle('selected', input.checked);
+      });
+      
+      // Wait strategy
+      elements.waitSelect.addEventListener('change', (e) => {
+        state.waitStrategy = e.target.value;
+      });
+      
+      // Navigation buttons
+      elements.nextStep1.addEventListener('click', () => {
+        if (state.file) {
+          state.url = 'file://' + state.file.name;
+        } else {
+          state.url = elements.urlInput.value.trim();
+        }
+        showStep(2);
+      });
+      
+      elements.backStep2.addEventListener('click', () => showStep(1));
+      
+      elements.nextStep2.addEventListener('click', () => {
+        showStep(3);
+        startExtraction();
+      });
+      
+      elements.backStep4.addEventListener('click', () => showStep(1));
+      
+      // Extraction Process
+      async function startExtraction() {
+        elements.cancelExtraction.style.display = 'inline-flex';
+        elements.nextStep2.disabled = true;
+        
+        // Simulate extraction (in real version, this would call the Node.js extractor)
+        const steps = [
+          { status: 'Launching browser...', percent: 10 },
+          { status: 'Navigating to page...', percent: 20 },
+          { status: 'Waiting for content...', percent: 35 },
+          { status: 'Extracting DOM tree...', percent: 50 },
+          { status: 'Capturing computed styles...', percent: 60 },
+          { status: 'Downloading assets...', percent: 75 },
+          { status: 'Capturing screenshots...', percent: 85 },
+          { status: 'Processing interactions...', percent: 95 },
+          { status: 'Generating prototype...', percent: 100 }
+        ];
+        
+        for (const step of steps) {
+          if (state.cancelled) break;
+          
+          elements.progressStatus.textContent = step.status;
+          elements.progressPercent.textContent = step.percent + '%';
+          elements.progressFill.style.width = step.percent + '%';
+          elements.progressLog.textContent += `[${new Date().toLocaleTimeString()}] ${step.status}\n`;
+          elements.progressLog.scrollTop = elements.progressLog.scrollHeight;
+          
+          await new Promise(r => setTimeout(r, 800 + Math.random() * 400));
+        }
+        
+        if (!state.cancelled) {
+          // Simulate result
+          state.extractionResult = {
+            metadata: { title: 'Example Page', url: state.url },
+            stats: { totalElements: 1247, totalAssets: 23 }
+          };
+          
+          showStep(4);
+          showResults();
+        }
+        
+        elements.cancelExtraction.style.display = 'none';
+        elements.nextStep2.disabled = false;
+      }
+      
+      elements.cancelExtraction.addEventListener('click', () => {
+        state.cancelled = true;
+        showToast('Extraction cancelled', 'info');
+        showStep(1);
+      });
+      
+      function showResults() {
+        const stats = state.extractionResult.stats;
+        
+        elements.resultCard.style.display = 'block';
+        elements.resultTitle.textContent = state.extractionResult.metadata.title || 'Prototype Generated';
+        elements.statElements.textContent = stats.totalElements.toLocaleString();
+        elements.statAssets.textContent = stats.totalAssets.toLocaleString();
+        elements.statSize.textContent = '~' + (stats.totalElements * 0.8).toFixed(0) + ' KB';
+        
+        // Preview (would load actual prototype in real version)
+        elements.previewContainer.style.display = 'block';
+        elements.previewUrl.textContent = state.extractionResult.metadata.url;
+        
+        // For demo, show a placeholder
+        elements.previewFrame.srcdoc = `
+          <!DOCTYPE html>
+          <html><head><style>
+            body{font-family:system-ui;padding:40px;text-align:center;background:#fafafa;color:#333}
+            .card{background:white;padding:40px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.08);max-width:400px;margin:0 auto}
+            .icon{width:64px;height:64px;margin:0 auto 16px;color:#0066cc}
+            h3{margin-bottom:8px} p{color:#666;font-size:14px}
+          </style></head>
+          <body>
+            <div class="card">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <h3>Prototype Preview</h3>
+              <p>Your clickable HTML prototype will appear here.<br>Download to view the full interactive version.</p>
+            </div>
+          </body>
+        </html>`;
+        
+        elements.downloadBtn.style.display = 'inline-flex';
+      }
+      
+      // Download (simulated)
+      elements.downloadBtn.addEventListener('click', () => {
+        // In real version, this would download the generated prototype.html
+        const content = `<!DOCTYPE html>
+<html><head><title>REUIW Prototype</title><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:system-ui;padding:2rem;max-width:800px;margin:0 auto}header{text-align:center;margin-bottom:3rem}.logo{font-size:3rem;font-weight:700;background:linear-gradient(135deg,#0066cc,#00a3cc);-webkit-background-clip:text;-webkit-text-fill-color:transparent}main{line-height:1.8}.card{border:1px solid #e5e5e5;border-radius:12px;padding:1.5rem;margin:1rem 0}</style></head><body><header><div class="logo">REUIW</div><p>Prototype generated from ${state.url}</p></header><main><div class="card"><h3>✅ Prototype Ready</h3><p>This is a demo. The real version generates a fully interactive, self-contained HTML file with all styles, assets, and interactions preserved.</p></div></main></body></html>`;
+        
+        const blob = new Blob([content], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'reuwi-prototype.html';
+        a.click();
+        URL.revokeObjectURL(url);
+        
+        showToast('Prototype downloaded!', 'success');
+      });
+      
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target === elements.urlInput && !elements.nextStep1.disabled) {
+          elements.nextStep1.click();
+        }
+      });
+      
+      // Focus URL input on load
+      elements.urlInput.focus();
+      
+    })();
+  </script>
+</body>
+</html>
